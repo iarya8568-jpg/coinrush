@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#00ffcc">
+    <title>Coin Rush Pro - Ultra Edition</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            touch-action: none;
+            -webkit-user-select: none;
+            user-select: none;
+            overscroll-behavior: none;
+        }
+
+        body {
+            font-family: sans-serif;
+            background: #000;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            overflow: hidden;
+            transition: background 1s;
+        }
+
+        .card {
+            background: #111;
+            padding: 15px;
+            border-radius: 25px;
+            border: 3px solid #00ffcc;
+            text-align: center;
+            width: 95%;
+            max-width: 420px;
+            position: relative;
+            transition: transform 0.1s;
+            z-index: 10;
+            box-shadow: 0 0 20px rgba(0, 255, 204, 0.3);
+        }
+
+        .stats-row {
+            display: flex;
+            justify-content: space-between;
+            font-weight: bold;
+            color: #00ffcc;
+            font-size: 14px;
+            margin-bottom: 5px;
+            text-shadow: 0 0 5px #00ffcc;
+            align-items: center;
+        }
+
+        #game-area {
+            width: 100%;
+            height: 420px;
+            background: #050505;
+            border-radius: 15px;
+            position: relative;
+            overflow: hidden;
+            border: 2px solid #222;
+            transition: filter 0.5s, border-color 0.3s, box-shadow 0.3s;
+        }
+
+        /* Starfield Canvas Background */
+        #star-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        #basket {
+            width: 70px;
+            height: 70px;
+            position: absolute;
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 50px;
+            z-index: 10;
+            transition: filter 0.3s, transform 0.1s;
+            pointer-events: none;
+        }
+
+        .falling-item {
+            position: absolute;
+            font-size: 38px;
+            top: -60px;
+            z-index: 5;
+            pointer-events: none;
+        }
+
+        /* UI Buttons */
+        .start-btn {
+            background: #00ffcc;
+            color: #000;
+            padding: 12px 40px;
+            border: none;
+            border-radius: 50px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 10px;
+            font-size: 18px;
+            box-shadow: 0 0 15px #00ffcc;
+            transition: 0.2s;
+        }
+
+        .start-btn:active {
+            transform: scale(0.95);
+        }
+
+        .pause-btn {
+            background: #222;
+            color: #00ffcc;
+            border: 1px solid #00ffcc;
+            border-radius: 50%;
+            width: 35px;
+            height: 35px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            z-index: 25;
+            box-shadow: 0 0 5px #00ffcc;
+        }
+
+        .audio-btn {
+            background: #222;
+            color: #ffcc00;
+            border: 1px solid #ffcc00;
+            border-radius: 50%;
+            width: 35px;
+            height: 35px;
+            font-size: 14px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            z-index: 25;
+            box-shadow: 0 0 5px #ffcc00;
+        }
+
+        /* Mission Box Styling */
+        #mission-box {
+            background: rgba(0, 0, 0, 0.6);
+            border: 1px dashed #ffcc00;
+            color: #ffcc00;
+            font-size: 11px;
+            font-weight: bold;
+            padding: 4px 8px;
+            border-radius: 8px;
+            position: absolute;
+            bottom: 5px;
+            left: 5px;
+            z-index: 24;
+            text-shadow: 0 0 5px #000;
+        }
+
+        /* Floating Score Text Popups */
+        .score-popup {
+            position: absolute;
+            font-weight: bold;
+            font-size: 20px;
+            color: #00ffcc;
+            z-index: 15;
+            pointer-events: none;
+            animation: floatUp 0.6s ease-out forwards;
+            text-shadow: 0 0 8px #000;
+        }
+
+        @keyframes floatUp {
+            0% {
+                transform: translateY(0);
+                opacity: 1;
+            }
+
+            100% {
+                transform: translateY(-40px);
+                opacity: 0;
+            }
+        }
+
+        /* Overlays */
+        #pause-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.75);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            font-size: 35px;
+            font-weight: bold;
+            color: #ffcc00;
+            z-index: 21;
+            display: none;
+            border-radius: 15px;
+            text-shadow: 0 0 15px #ffcc00;
+        }
+
+        .resume-text {
+            font-size: 16px;
+            color: white;
+            margin-top: 10px;
+            letter-spacing: 1px;
+            font-weight: normal;
+        }
+
+        #countdown-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 80px;
+            font-weight: bold;
+            color: #00ffcc;
+            z-index: 20;
+            display: none;
+            border-radius: 15px;
+            text-shadow: 0 0 20px #00ffcc;
+        }
+
+        /* Special Effects CSS */
+        .freeze-active {
+            filter: hue-rotate(180deg) brightness(1.2);
+        }
+
+        .god-active {
+            animation: godGlow 0.5s infinite alternate;
+        }
+
+        @keyframes godGlow {
+            0% {
+                filter: drop-shadow(0 0 5px #ffcc00);
+            }
+
+            100% {
+                filter: drop-shadow(0 0 20px #ff9900);
+            }
+        }
+
+        .confetti {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            z-index: 20;
+            pointer-events: none;
+            animation: fly 1.2s ease-out forwards;
+        }
+
+        @keyframes fly {
+            0% {
+                transform: translate(0, 0) rotate(0deg);
+                opacity: 1;
+            }
+
+            100% {
+                transform: translate(var(--dx), var(--dy)) rotate(720deg);
+                opacity: 0;
+            }
+        }
+
+        .shake {
+            animation: shakeAnim 0.4s ease-in-out;
+        }
+
+        @keyframes shakeAnim {
+
+            0%,
+            100% {
+                transform: translate(0, 0);
+            }
+
+            25% {
+                transform: translate(-5px, 5px);
+            }
+
+            50% {
+                transform: translate(5px, -5px);
+            }
+
+            75% {
+                transform: translate(-5px, -5px);
+            }
+        }
+
+        #combo-tag {
+            position: absolute;
+            top: 50px;
+            right: 10px;
+            color: #ffcc00;
+            font-weight: bold;
+            font-size: 22px;
+            display: none;
+            text-shadow: 0 0 10px #000;
+            z-index: 15;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="card" id="main-card">
+        <div class="stats-row">
+            <span>BEST: <span id="best-score">0</span></span>
+            <span id="lvl">LEVEL 1</span>
+            <span>SCORE: <span id="score">0</span></span>
+        </div>
+        <div class="stats-row" style="justify-content: center; gap: 20px;">
+            <span id="lives">❤️❤️❤️❤️❤️</span>
+        </div>
+
+        <div id="game-area">
+            <canvas id="star-canvas"></canvas>
+
+            <button class="audio-btn" id="audio-btn" onclick="toggleMusic()">🔊</button>
+            <button class="pause-btn" id="pause-btn" onclick="togglePause()">⏸️</button>
+
+            <div id="combo-tag">🔥 2X COMBO!</div>
+            <div id="basket">🛒</div>
+
+            <div id="mission-box">🎯 MISSION: Loading...</div>
+
+            <div id="countdown-screen">3</div>
+            <div id="pause-screen">GAME PAUSED<div class="resume-text">TAP ⏸️ BUTTON TO RESUME</div>
+            </div>
+        </div>
+
+        <button class="start-btn" id="start-btn" onclick="startCountdown()">START GAME 🚀</button>
+        <p id="msg"
+            style="margin-top:10px; font-size: 14px; color: #00ffcc; font-weight: bold; min-height: 40px; padding: 0 5px; line-height: 1.3;">
+        </p>
+    </div>
+
+    <script>
+        let score = 0, lives = 5, level = 1, active = false, isPaused = false;
+        let soundEnabled = true, musicEnabled = true, alienCountInLevel = 0;
+        let combo = 0, hasShield = false, magnetActive = false, freezeActive = false, godModeActive = false;
+        let bestScore = localStorage.getItem('abhishek_best') || 0;
+        let nextHeartAt = 500;
+        let spawnTimeoutId = null;
+
+        // Mission Tracking variables
+        let currentMission = {}, missionProgress = 0;
+        const missionTypes = [
+            { desc: "Catch 8 Coins!", target: 8, type: "coin" },
+            { desc: "Catch 2 Gold Stars!", target: 2, type: "gold" },
+            { desc: "Survive 20 Seconds!", target: 20, type: "time" }
+        ];
+        let missionTimerInterval = null;
+
+        const skins = { 0: '🛒', 1000: '🏎️', 3000: '🛸', 5000: '👑' };
+
+        const card = document.getElementById('main-card'), basket = document.getElementById('basket'), area = document.getElementById('game-area');
+        const scoreText = document.getElementById('score'), livesText = document.getElementById('lives'), msg = document.getElementById('msg');
+        const countdownScreen = document.getElementById('countdown-screen'), pauseScreen = document.getElementById('pause-screen'), pauseBtn = document.getElementById('pause-btn');
+        const canvas = document.getElementById('star-canvas'), ctx = canvas.getContext('2d');
+
+        document.getElementById('best-score').innerHTML = bestScore;
+
+        // --- Audio Nodes ---
+        let audioCtx, bgOsc, bgGain;
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                setupBackgroundMusic();
+            }
+        }
+
+        function playSound(freq, type, dur, vol) {
+            if (!audioCtx || !soundEnabled || (isPaused && freq !== 500)) return;
+            try {
+                const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain();
+                osc.type = type; osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+                osc.connect(gain); gain.connect(audioCtx.destination);
+                osc.start(); osc.stop(audioCtx.currentTime + dur);
+            } catch (e) { }
+        }
+
+        function setupBackgroundMusic() {
+            try {
+                bgOsc = audioCtx.createOscillator();
+                bgGain = audioCtx.createGain();
+                bgOsc.type = 'triangle';
+                bgOsc.frequency.setValueAtTime(120, audioCtx.currentTime); // Chill Cyber Bassline
+                bgGain.gain.setValueAtTime(0.0, audioCtx.currentTime); // Start silent
+                bgOsc.connect(bgGain);
+                bgGain.connect(audioCtx.destination);
+                bgOsc.start();
+
+                // Subtle rhythmic modulation loop for music feel
+                setInterval(() => {
+                    if (active && !isPaused && musicEnabled) {
+                        let notes = [110, 130, 145, 165]; // Cyber melody loop notes
+                        let randomNote = notes[Math.floor(Math.random() * notes.length)];
+                        bgOsc.frequency.setValueAtTime(randomNote, audioCtx.currentTime);
+                        bgGain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+                        bgGain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.4);
+                    }
+                }, 500);
+            } catch (e) { }
+        }
+
+        function toggleMusic() {
+            musicEnabled = !musicEnabled;
+            document.getElementById('audio-btn').innerHTML = musicEnabled ? "🔊" : "🔇";
+            if (!musicEnabled && bgGain) bgGain.gain.setValueAtTime(0, audioCtx.currentTime);
+        }
+
+        // --- Starfield Background Logic ---
+        let stars = [];
+        function initStars() {
+            canvas.width = area.offsetWidth;
+            canvas.height = area.offsetHeight;
+            stars = [];
+            for (let i = 0; i < 35; i++) {
+                stars.push({ x: Math.random() * canvas.width, y: Math.random() * canvas.height, size: Math.random() * 2, speed: Math.random() * 1 + 0.5 });
+            }
+        }
+        function updateStars() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = "rgba(255,255,255,0.6)";
+            let speedMultiplier = freezeActive ? 0.3 : (1 + level * 0.3); // Stars speed matches level difficulty
+            stars.forEach(s => {
+                s.y += s.speed * speedMultiplier;
+                if (s.y > canvas.height) { s.y = 0; s.x = Math.random() * canvas.width; }
+                ctx.fillRect(s.x, s.y, s.size, s.size);
+            });
+            requestAnimationFrame(updateStars);
+        }
+        initStars();
+        requestAnimationFrame(updateStars);
+
+        // --- Mission Logic ---
+        function selectNewMission() {
+            if (!active) return;
+            currentMission = Object.assign({}, missionTypes[Math.floor(Math.random() * missionTypes.length)]);
+            missionProgress = 0;
+            updateMissionUI();
+
+            if (currentMission.type === "time") {
+                if (missionTimerInterval) clearInterval(missionTimerInterval);
+                missionTimerInterval = setInterval(() => {
+                    if (active && !isPaused && currentMission.type === "time") {
+                        missionProgress++;
+                        updateMissionUI();
+                        if (missionProgress >= currentMission.target) completeMission();
+                    }
+                }, 1000);
+            }
+        }
+
+        function trackMission(actionType) {
+            if (currentMission.type === actionType) {
+                missionProgress++;
+                updateMissionUI();
+                if (missionProgress >= currentMission.target) completeMission();
+            }
+        }
+
+        function updateMissionUI() {
+            const box = document.getElementById('mission-box');
+            if (currentMission.type === "time") {
+                box.innerHTML = `🎯 TARGET: Survive (${missionProgress}/${currentMission.target}s)`;
+            } else {
+                box.innerHTML = `🎯 TARGET: ${currentMission.desc} (${missionProgress}/${currentMission.target})`;
+            }
+        }
+
+        function completeMission() {
+            if (missionTimerInterval) clearInterval(missionTimerInterval);
+            score += 200; // Bonus Reward!
+            msg.innerHTML = "🎯 MISSION COMPLETED! +200 PTS 🔥";
+            playSound(1800, 'sine', 0.5, 0.25);
+            triggerConfetti(25);
+            updateUI();
+            setTimeout(() => { if (active) msg.innerHTML = ""; }, 2000);
+            selectNewMission();
+        }
+
+        // --- Floating Popups Logic ---
+        function createScorePopup(text) {
+            const popup = document.createElement('div');
+            popup.className = 'score-popup';
+            popup.innerHTML = text;
+            popup.style.left = (basket.offsetLeft + 20) + 'px';
+            popup.style.bottom = '70px';
+            area.appendChild(popup);
+            setTimeout(() => popup.remove(), 600);
+        }
+
+        function updateBackground() {
+            if (level <= 3) document.body.style.background = "#000";
+            else if (level <= 6) document.body.style.background = "#1a0033";
+            else document.body.style.background = "#330000";
+        }
+
+        function checkSkins() {
+            if (score >= 5000) basket.innerHTML = skins[5000];
+            else if (score >= 3000) basket.innerHTML = skins[3000];
+            else if (score >= 1000) basket.innerHTML = skins[1000];
+            else basket.innerHTML = skins[0];
+        }
+
+        function levelEffect() {
+            if (navigator.vibrate) navigator.vibrate([100, 50, 100, 50, 200]);
+            card.classList.add('shake');
+
+            area.style.borderColor = "#00ffcc";
+            area.style.boxShadow = "0 0 15px #00ffcc";
+            area.style.backgroundColor = "#00ffcc33";
+
+            updateBackground();
+            triggerConfetti(40);
+            setTimeout(() => {
+                card.classList.remove('shake');
+                area.style.backgroundColor = "#050505";
+                area.style.borderColor = "#222";
+                area.style.boxShadow = "none";
+            }, 600);
+        }
+
+        function triggerConfetti(amount) {
+            for (let i = 0; i < amount; i++) {
+                const c = document.createElement('div');
+                c.className = 'confetti';
+                c.style.background = `hsl(${Math.random() * 360}, 100%, 50%)`;
+                c.style.left = '50%'; c.style.top = '50%';
+                c.style.setProperty('--dx', (Math.random() - 0.5) * 400 + 'px');
+                c.style.setProperty('--dy', (Math.random() - 0.5) * 400 + 'px');
+                area.appendChild(c);
+                setTimeout(() => c.remove(), 1200);
+            }
+        }
+
+        const move = (e) => {
+            if (!active || isPaused) return;
+            if (e.cancelable) e.preventDefault();
+            let rect = area.getBoundingClientRect();
+            let clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            let x = clientX - rect.left - 35;
+            if (x < 0) x = 0;
+            if (x > rect.width - 70) x = rect.width - 70;
+            basket.style.left = x + 'px';
+        };
+        area.addEventListener('mousemove', move);
+        area.addEventListener('touchstart', move, { passive: false });
+        area.addEventListener('touchmove', move, { passive: false });
+
+        function togglePause() {
+            if (!active) return;
+            isPaused = !isPaused;
+            if (isPaused) {
+                pauseScreen.style.display = 'flex';
+                pauseBtn.innerHTML = "▶️";
+                playSound(500, 'sine', 0.1, 0.2);
+                if (bgGain) bgGain.gain.setValueAtTime(0, audioCtx.currentTime);
+            } else {
+                pauseScreen.style.display = 'none';
+                pauseBtn.innerHTML = "⏸️";
+                playSound(700, 'sine', 0.1, 0.2);
+                spawn();
+            }
+        }
+
+        function startCountdown() {
+            initAudio(); if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+            document.getElementById('start-btn').style.display = 'none';
+            pauseBtn.style.display = 'none';
+            msg.innerHTML = "";
+
+            let count = 3;
+            countdownScreen.style.display = 'flex';
+            countdownScreen.innerHTML = count;
+            playSound(440, 'sine', 0.15, 0.2);
+
+            let counterInterval = setInterval(() => {
+                count--;
+                if (count > 0) {
+                    countdownScreen.innerHTML = count;
+                    playSound(440, 'sine', 0.15, 0.2);
+                } else if (count === 0) {
+                    countdownScreen.innerHTML = "GO! 🚀";
+                    playSound(880, 'sine', 0.3, 0.3);
+                } else {
+                    clearInterval(counterInterval);
+                    countdownScreen.style.display = 'none';
+                    pauseBtn.style.display = 'flex';
+                    startGame();
+                }
+            }, 800);
+        }
+
+        function startGame() {
+            if (spawnTimeoutId) clearTimeout(spawnTimeoutId);
+            if (missionTimerInterval) clearInterval(missionTimerInterval);
+            document.querySelectorAll('.falling-item').forEach(item => item.remove());
+
+            score = 0; lives = 5; level = 1; active = true; isPaused = false;
+            alienCountInLevel = 0; combo = 0; hasShield = false; magnetActive = false;
+            freezeActive = false; godModeActive = false; nextHeartAt = 500;
+
+            basket.style.filter = "none";
+            basket.classList.remove('god-active');
+            document.getElementById('combo-tag').style.display = 'none';
+            pauseScreen.style.display = 'none';
+            pauseBtn.innerHTML = "⏸️";
+            document.body.style.background = "#000";
+
+            updateUI();
+            selectNewMission();
+            spawn();
+        }
+
+        function updateUI() {
+            scoreText.innerHTML = score;
+            document.getElementById('lvl').innerHTML = "LEVEL " + level;
+            livesText.innerHTML = "❤️".repeat(Math.max(0, lives));
+            checkSkins();
+            if (score > bestScore) {
+                bestScore = score;
+                localStorage.setItem('abhishek_best', bestScore);
+                document.getElementById('best-score').innerHTML = bestScore;
+            }
+            let nextLvlThreshold = level * 200;
+            if (score >= nextLvlThreshold) {
+                level++; alienCountInLevel = 0;
+                playSound(800, 'sine', 0.6, 0.2);
+                levelEffect();
+                msg.innerHTML = "LEVEL UP! 🚀";
+                setTimeout(() => { if (active) msg.innerHTML = ""; }, 2000);
+            }
+        }
+
+        function handleGiftBox() {
+            let rewards = ['god', 'jackpot', 'clear'];
+            let luckyReward = rewards[Math.floor(Math.random() * rewards.length)];
+
+            if (luckyReward === 'god') {
+                godModeActive = true;
+                basket.classList.add('god-active');
+                msg.innerHTML = "😇 GOD MODE ACTIVE (5s)!";
+                playSound(1400, 'sine', 0.5, 0.3);
+                setTimeout(() => {
+                    godModeActive = false;
+                    basket.classList.remove('god-active');
+                    if (active) msg.innerHTML = "";
+                }, 5000);
+            }
+            else if (luckyReward === 'jackpot') {
+                score += 100;
+                msg.innerHTML = "🎁 JACKPOT! +100 PTS";
+                createScorePopup("+100");
+                playSound(1600, 'sine', 0.4, 0.3);
+            }
+            else if (luckyReward === 'clear') {
+                document.querySelectorAll('.falling-item').forEach(el => {
+                    if (el.innerHTML === '💣' || el.innerHTML === '👾') el.remove();
+                });
+                msg.innerHTML = "💥 BOMBS CLEARED!";
+                playSound(300, 'sawtooth', 0.3, 0.2);
+            }
+        }
+
+        function spawn() {
+            if (!active || isPaused) return;
+            const item = document.createElement('div');
+            item.className = 'falling-item';
+            let r = Math.random();
+            let type = 'coin';
+
+            if (score >= nextHeartAt) { type = 'heart'; nextHeartAt += 500; }
+            else if (r < 0.02) { type = 'gold'; }
+            else if (r < 0.04) { type = 'gift'; }
+            else if (r < 0.07 && level >= 4) { type = 'freeze'; }
+            else if (level % 2 === 0 && alienCountInLevel < 2 && r < 0.12) { type = 'villain'; alienCountInLevel++; }
+            else if (r < 0.15 && level >= 2) { type = 'shield'; }
+            else if (r < 0.20 && level >= 3) { type = 'magnet'; }
+            else if (r > 0.80) { type = 'bomb'; }
+
+            item.innerHTML = { coin: '💰', bomb: '💣', villain: '👾', shield: '🛡️', magnet: '🧲', heart: '❤️', gold: '🌟', freeze: '🧊', gift: '🎁' }[type];
+            let startX = Math.random() * (area.offsetWidth - 55);
+            item.style.left = startX + 'px';
+            area.appendChild(item);
+
+            let baseSpeed = (type === 'villain') ? (1.6 + level * 0.2) : (2.8 + level * 0.4);
+
+            let fall = setInterval(() => {
+                if (!active || isPaused) {
+                    clearInterval(fall);
+                    item.remove();
+                    return;
+                }
+
+                let currentSpeed = freezeActive ? baseSpeed * 0.4 : baseSpeed;
+
+                if (magnetActive && (type === 'coin' || type === 'gold')) {
+                    let bx = basket.offsetLeft + 35;
+                    let ix = item.offsetLeft + 20;
+                    if (Math.abs(ix - bx) > 5) { item.style.left = (item.offsetLeft + (ix < bx ? 12 : -12)) + 'px'; }
+                }
+
+                item.style.top = (item.offsetTop + currentSpeed) + 'px';
+                if (type === 'villain') item.style.left = (startX + Math.sin(Date.now() / 150) * 70) + 'px';
+
+                let b = basket.getBoundingClientRect(), i = item.getBoundingClientRect();
+                if (i.bottom >= b.top && i.top <= b.bottom && i.right >= b.left && i.left <= b.right) {
+                    if (type === 'coin' || type === 'gold') {
+                        combo++;
+                        let pts = (type === 'gold') ? 50 : ((combo >= 5) ? 20 : 10);
+                        score += pts;
+
+                        // Trigger New Features (Score Popup & Mission Tracker)
+                        createScorePopup(`+${pts}`);
+                        trackMission(type);
+
+                        if (combo >= 5 && type !== 'gold') document.getElementById('combo-tag').style.display = 'block';
+                        playSound(type === 'gold' ? 1500 : 1200, 'sine', 0.1, 0.1);
+                    } else if (type === 'bomb' || type === 'villain') {
+                        if (!godModeActive) {
+                            combo = 0; document.getElementById('combo-tag').style.display = 'none';
+                            if (hasShield) {
+                                hasShield = false; basket.style.filter = "none";
+                                playSound(400, 'sine', 0.3, 0.2);
+                                msg.innerHTML = "SHIELD BROKEN!";
+                            } else {
+                                lives -= (type === 'bomb' ? 1 : 2);
+                                playSound(80, 'sawtooth', 0.4, 0.3);
+                                if (navigator.vibrate) navigator.vibrate(200);
+                            }
+                        } else {
+                            playSound(600, 'sine', 0.1, 0.05);
+                        }
+                    } else if (type === 'shield') {
+                        if (!godModeActive) hasShield = true; basket.style.filter = "drop-shadow(0 0 10px #00d2ff) hue-rotate(180deg)";
+                        playSound(900, 'sine', 0.2, 0.2);
+                    } else if (type === 'magnet') {
+                        if (!godModeActive) {
+                            magnetActive = true; basket.style.filter = "drop-shadow(0 0 10px #ff0055)";
+                            setTimeout(() => { magnetActive = false; basket.style.filter = hasShield ? "drop-shadow(0 0 10px #00d2ff) hue-rotate(180deg)" : "none"; }, 8000);
+                        }
+                        playSound(1000, 'sine', 0.2, 0.2);
+                    } else if (type === 'freeze') {
+                        freezeActive = true; area.classList.add('freeze-active');
+                        msg.innerHTML = "TIME FROZEN! 🧊";
+                        setTimeout(() => { freezeActive = false; area.classList.remove('freeze-active'); if (active) msg.innerHTML = ""; }, 5000);
+                        playSound(600, 'sine', 0.5, 0.2);
+                    } else if (type === 'heart') {
+                        if (lives < 5) lives++;
+                        playSound(1100, 'sine', 0.2, 0.2);
+                        msg.innerHTML = "LIFE REGAINED! ❤️";
+                    } else if (type === 'gift') {
+                        handleGiftBox();
+                    }
+                    updateUI();
+                    if (lives <= 0) gameOver();
+                    clearInterval(fall); item.remove();
+                }
+                if (item.offsetTop > 425) {
+                    if (type === 'coin') { combo = 0; document.getElementById('combo-tag').style.display = 'none'; }
+                    clearInterval(fall); item.remove();
+                }
+            }, 20);
+
+            spawnTimeoutId = setTimeout(spawn, Math.max(250, 900 - (level * 50)));
+        }
+
+        function gameOver() {
+            active = false;
+            if (spawnTimeoutId) clearTimeout(spawnTimeoutId);
+            if (missionTimerInterval) clearInterval(missionTimerInterval);
+            pauseBtn.style.display = 'none';
+            if (bgGain) bgGain.gain.setValueAtTime(0, audioCtx.currentTime); // Stop music
+
+            if (score >= 5000) {
+                msg.innerHTML = `🏆 LEGENDARY PLAY! SCORE: ${score}<br><span style="color:#ffcc00;">👑 YOU ARE THE KING OF COIN RUSH!</span>`;
+                playSound(1200, 'sine', 0.3, 0.2);
+                setTimeout(() => playSound(1500, 'sine', 0.4, 0.2), 200);
+                triggerConfetti(60);
+            } else {
+                msg.innerHTML = "GAME OVER!";
+                playSound(60, 'sawtooth', 1, 0.4);
+            }
+
+            if (navigator.vibrate) navigator.vibrate([300, 100, 300]);
+            document.getElementById('start-btn').style.display = 'inline-block';
+            document.getElementById('start-btn').innerText = "PLAY AGAIN";
+        }
+    </script>
+</body>
+
+</html>
